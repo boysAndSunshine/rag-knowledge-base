@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Env（.env.example 除外）
+.env
+.env.*
+!.env.example
+
+# 数据 / 上传文件
+data/uploads/
+data/chroma/
+*.db
+
+# Node / 前端构建
+node_modules/
+dist/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
