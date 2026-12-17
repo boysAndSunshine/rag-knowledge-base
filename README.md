@@ -24,4 +24,16 @@ rag-knowledge-base/
 
 ## 快速开始
 
-W1 骨架阶段，运行方式在 W9 前逐步补齐。
+- 后端依赖安装在共享 venv：`/Users/scott/WorkBuddy/ai-job-portfolio/.venv`
+- 装包统一用清华源：`-i https://pypi.tuna.tsinghua.edu.cn/simple`
+
+```bash
+# 1. 准备配置：仓库根 .env（从 .env.example 复制并填写）
+# 2. 启动后端
+../../.venv/bin/uvicorn app.main:app --reload --port 8001
+# 3. 打开 Swagger 文档
+open http://127.0.0.1:8001/docs
+```
+
+- 健康检查：`curl http://127.0.0.1:8001/health` → `{"status":"ok","version":"1.0.0"}`（版本化路径 `/api/v1/health` 同）
+- OpenAPI：`/openapi.json` 自动生成，规范见 C 仓库 `docs/standards/openapi.md`
