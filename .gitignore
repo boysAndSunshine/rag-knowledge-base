@@ -14,6 +14,7 @@ htmlcov/
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # 数据 / 上传文件
 data/uploads/

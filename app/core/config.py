@@ -1,20 +1,38 @@
-"""应用配置：统一从环境变量 / 仓库根 .env 读取，禁止业务代码直接读 os.environ。"""
+"""应用配置：统一从环境变量 / 仓库根 env 读取，禁止业务代码直接读 os.environ。
+
+加载顺序（后者覆盖前者）：代码默认值 < .env < .env.<APP_ENV> < 进程环境变量。
+APP_ENV=production 时启用密钥安全校验（C-F09）：必填密钥缺失 / 仍用默认占位 → 拒绝启动。
+"""
+import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
+def _resolve_app_env() -> str:
+    """进程环境变量 APP_ENV 决定加载 .env.<APP_ENV>；默认 development。"""
+    raw = (os.getenv("APP_ENV") or "development").strip().lower()
+    return raw if raw in ("development", "production") else "development"
+
+
+APP_ENV_NAME = _resolve_app_env()
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ENV_FILE = REPO_ROOT / ".env"
+ENV_FILES = (str(REPO_ROOT / ".env"), str(REPO_ROOT / f".env.{APP_ENV_NAME}"))
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=ENV_FILE,
+        env_file=ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
     )
+
+    # 运行环境：development（本地）/ production（部署，启用密钥安全校验）
+    APP_ENV: Literal["development", "production"] = APP_ENV_NAME
 
     # 应用元信息（写入 OpenAPI 文档）
     APP_NAME: str = "RAG Knowledge Base API"
@@ -35,6 +53,29 @@ class Settings(BaseSettings):
     # 检索与数据层（W10 起接入）
     QDRANT_URL: str = "http://localhost:6333"
     DATABASE_URL: str = ""
+
+    @model_validator(mode="after")
+    def _guard_production_secrets(self) -> "Settings":
+        """生产环境 fail fast：必填密钥为空或仍为占位值 → 拒绝启动。"""
+        if self.APP_ENV != "production":
+            return self
+        problems: list[str] = []
+        if not self.DEEPSEEK_API_KEY.strip():
+            problems.append("DEEPSEEK_API_KEY 不能为空")
+        if not self.EMBEDDING_API_KEY.strip():
+            problems.append("EMBEDDING_API_KEY 不能为空")
+        if not self.DATABASE_URL.strip():
+            problems.append("DATABASE_URL 不能为空")
+        placeholder_prefixes = ("<CHANGE_ME", "change-me")
+        for name, value in (
+            ("DEEPSEEK_API_KEY", self.DEEPSEEK_API_KEY),
+            ("EMBEDDING_API_KEY", self.EMBEDDING_API_KEY),
+        ):
+            if value.strip().lower().startswith(placeholder_prefixes):
+                problems.append(f"{name} 仍为占位值，请注入真实密钥")
+        if problems:
+            raise ValueError("生产配置校验失败：" + "；".join(problems))
+        return self
 
 
 @lru_cache
