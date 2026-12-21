@@ -13,6 +13,14 @@
 - 配置统一从 `core/config.py` 读取，禁止硬编码密钥
 - 上传文件与索引数据放 `data/`，不入库
 
+## W9 落位约定（B-F01 / B-F02）
+- 文档解析与清洗 → `services/parser.py`（PDF / Word / TXT / MD，类型、大小、空文件校验）
+- 文本切片 → `services/chunker.py`（语义边界 + 400~800 token + overlap 50~100，纯函数、确定性）
+- 编排服务 → `services/document_service.py`（解析→清洗→切片→落库）
+- chunk 表 → `models/chunk.py`；读写封装 → `repositories/chunk_repository.py`
+- 接口 → `api/v1/documents.py`（`POST /api/v1/documents/parse`、`GET /api/v1/documents/{doc_id}/chunks`）
+- 禁止 `api/` 直连 `repositories/`，一律经 `services/` 中转
+
 ## commit 规范
 - Conventional Commits：`<type>(<scope>): <subject>`
 - type：feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert

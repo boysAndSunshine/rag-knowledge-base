@@ -37,3 +37,19 @@ open http://127.0.0.1:8001/docs
 
 - 健康检查：`curl http://127.0.0.1:8001/health` → `{"status":"ok","version":"1.0.0"}`（版本化路径 `/api/v1/health` 同）
 - OpenAPI：`/openapi.json` 自动生成，规范见 C 仓库 `docs/standards/openapi.md`
+
+## 文档解析与切片接口（W9：B-F01 / B-F02）
+
+- 支持格式：PDF / Word(docx) / TXT / MD（类型白名单 + 空文件 + 10MB 上限校验）
+- 清洗：统一换行、去零宽/控制字符、压缩行内空白与多余空行，幂等
+- 切片：语义边界（段落/句子）优先，每片 400~800 token（CJK 1 token、其他 4 字符 1 token 近似），相邻片 overlap 约 80 token，确定性输出
+- 落库：`chunks` 表（`doc_id` + `chunk_index` 唯一）
+
+```bash
+# 上传并解析切片
+curl -X POST http://127.0.0.1:8001/api/v1/documents/parse \
+  -F "file=@handbook.pdf" -F "kb_id=kb-default"
+
+# 查询某文档的切片
+curl http://127.0.0.1:8001/api/v1/documents/{doc_id}/chunks
+```

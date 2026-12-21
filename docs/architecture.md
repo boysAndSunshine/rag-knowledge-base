@@ -20,6 +20,10 @@
 提问 → 向量化 → 混合检索(Top-K) → RRF + rerank → Prompt(带引用) → 回答[1][2]
 ```
 
+## chunk 表（W9）
+
+`chunks`：`id` / `doc_id`（uuid hex，索引）/ `kb_id`（可空，W12 归属校验）/ `filename` / `file_type` / `chunk_index` / `content`（LONGTEXT）/ `token_count` / `created_at`；唯一约束 `(doc_id, chunk_index)`；同 `doc_id` 重建时先删后插保证幂等。
+
 ## 命名约定
 
 - 模块/包：snake_case；类：PascalCase；常量：UPPER_SNAKE_CASE

@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     QDRANT_URL: str = "http://localhost:6333"
     DATABASE_URL: str = ""
 
+    # 文档解析与切片（W9：B-F01 / B-F02）
+    UPLOAD_MAX_BYTES: int = 10 * 1024 * 1024  # 单文件上限 10MB
+    CHUNK_MIN_TOKENS: int = 400
+    CHUNK_MAX_TOKENS: int = 800
+    CHUNK_OVERLAP_TOKENS: int = 80  # 规划书要求 overlap 50~100
+
     @model_validator(mode="after")
     def _guard_production_secrets(self) -> "Settings":
         """生产环境 fail fast：必填密钥为空或仍为占位值 → 拒绝启动。"""
