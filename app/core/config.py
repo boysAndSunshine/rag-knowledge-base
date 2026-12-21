@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     CHUNK_MAX_TOKENS: int = 800
     CHUNK_OVERLAP_TOKENS: int = 80  # 规划书要求 overlap 50~100
 
+    # 向量检索（W10：B-F03 / B-F04）
+    QDRANT_COLLECTION: str = "rag_chunks"
+    EMBEDDING_DIM: int = 1024  # BAAI/bge-m3 输出维度
+    EMBEDDING_BATCH_SIZE: int = 16
+    EMBEDDING_TIMEOUT_SECONDS: float = 30.0
+    RETRIEVAL_TOP_K: int = 5
+    RETRIEVAL_MAX_TOP_K: int = 20
+
     @model_validator(mode="after")
     def _guard_production_secrets(self) -> "Settings":
         """生产环境 fail fast：必填密钥为空或仍为占位值 → 拒绝启动。"""

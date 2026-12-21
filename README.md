@@ -53,3 +53,27 @@ curl -X POST http://127.0.0.1:8001/api/v1/documents/parse \
 # 查询某文档的切片
 curl http://127.0.0.1:8001/api/v1/documents/{doc_id}/chunks
 ```
+
+## 向量入库与语义检索（W10：B-F03 / B-F04）
+
+- Embedding：OpenAI 兼容 `/embeddings`（默认硅基流动 `BAAI/bge-m3`，1024 维，自动分批 + L2 归一化）
+- 向量库：Qdrant `rag_chunks` 集合（Cosine）；payload 带 `chunk_id / doc_id / kb_id / chunk_index / content / filename / file_type / token_count`
+- 入库脚本：读取 `chunks` 表 → 批量 embedding → Qdrant upsert（point id = chunk_id，可幂等重跑）
+
+```bash
+# 全量重建索引（先删集合再入库）
+../../.venv/bin/python scripts/ingest.py --recreate
+# 只重建某个文档 / 某个知识库
+../../.venv/bin/python scripts/ingest.py --doc-id <doc_id>
+../../.venv/bin/python scripts/ingest.py --kb-id <kb_id>
+```
+
+- 检索 API：
+
+```bash
+curl -X POST http://127.0.0.1:8001/api/v1/retrieval/search \
+  -H "Content-Type: application/json" \
+  -d '{"query": "年假有几天？", "top_k": 5, "kb_id": "demo-kb"}'
+```
+
+- 演示文档集：`docs/demo-docs/`（5 篇，约 24 个切片，`kb_id=demo-kb`）

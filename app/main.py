@@ -11,6 +11,7 @@ from app.api.v1 import api_router
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.db.session import close_db, init_db
+from app.repositories.vector_repository import close_vector_repository
 from app.schemas.common import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 TAGS_METADATA = [
     {"name": "system", "description": "系统健康检查与运行状态"},
     {"name": "documents", "description": "文档解析与切片（B-F01 / B-F02）"},
+    {"name": "retrieval", "description": "语义检索（B-F04）：问题向量化 + Qdrant Top-K"},
 ]
 
 
@@ -30,6 +32,7 @@ async def lifespan(_: FastAPI):
     except Exception as exc:  # pragma: no cover - 依赖外部容器
         logger.warning("database unavailable on startup, skip init_db: %s", exc)
     yield
+    await close_vector_repository()
     await close_db()
 
 

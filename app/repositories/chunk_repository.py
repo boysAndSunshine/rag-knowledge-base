@@ -49,6 +49,22 @@ class ChunkRepository:
         return list(result.scalars().all())
 
     @staticmethod
+    async def list_for_index(
+        db: AsyncSession,
+        *,
+        doc_id: str | None = None,
+        kb_id: str | None = None,
+    ) -> list[Chunk]:
+        """按 doc_id / kb_id 过滤取全部切片（doc_id, chunk_index 正序），用于向量入库。"""
+        stmt = select(Chunk).order_by(Chunk.doc_id, Chunk.chunk_index)
+        if doc_id:
+            stmt = stmt.where(Chunk.doc_id == doc_id)
+        if kb_id:
+            stmt = stmt.where(Chunk.kb_id == kb_id)
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    @staticmethod
     async def delete_by_doc(db: AsyncSession, doc_id: str) -> int:
         """删除某文档的全部切片，返回删除行数。"""
         result = await db.execute(delete(Chunk).where(Chunk.doc_id == doc_id))

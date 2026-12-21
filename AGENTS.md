@@ -21,6 +21,15 @@
 - 接口 → `api/v1/documents.py`（`POST /api/v1/documents/parse`、`GET /api/v1/documents/{doc_id}/chunks`）
 - 禁止 `api/` 直连 `repositories/`，一律经 `services/` 中转
 
+## W10 落位约定（B-F03 / B-F04）
+- Embedding 客户端 → `services/embedding.py`（OpenAI 兼容 `/embeddings`、自动分批、L2 归一化、错误统一 `EmbeddingError`）
+- 向量仓库 → `repositories/vector_repository.py`（Qdrant `ensure_collection` / `upsert` / `query_points` Top-K / `delete_by_doc` / `count`；集合默认 `rag_chunks`，余弦距离，1024 维）
+- 入库服务 → `services/ingestion_service.py`（chunks 表 → 批量向量化 → upsert；point id = chunk_id，`doc_id`/`kb_id` 过滤 + `recreate` 重建）
+- 入库脚本 → `scripts/ingest.py`（`--doc-id` / `--kb-id` / `--recreate`）
+- 检索服务 → `services/retrieval_service.py`（问题向量化 → Top-K，支持 `kb_id` 过滤）
+- 接口 → `api/v1/retrieval.py`（`POST /api/v1/retrieval/search`）
+- 向量 payload 字段：`chunk_id` / `doc_id` / `kb_id` / `chunk_index` / `content` / `filename` / `file_type` / `token_count` / `page`（暂空，预留）
+
 ## commit 规范
 - Conventional Commits：`<type>(<scope>): <subject>`
 - type：feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
