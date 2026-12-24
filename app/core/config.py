@@ -68,6 +68,15 @@ class Settings(BaseSettings):
     RETRIEVAL_TOP_K: int = 5
     RETRIEVAL_MAX_TOP_K: int = 20
 
+    # 带引用回答（W11：B-F05）
+    LLM_TIMEOUT_SECONDS: float = 60.0
+    RAG_MIN_SCORE: float = 0.50  # 低于该分数的命中视为无依据，触发兜底拒答
+    RAG_REFUSAL_TEXT: str = "根据现有知识库资料，无法回答该问题。"
+
+    # 知识库后台同源托管（B-F07）
+    SERVE_WEB: bool = True
+    WEB_DIST_DIR: str = "web/dist"
+
     @model_validator(mode="after")
     def _guard_production_secrets(self) -> "Settings":
         """生产环境 fail fast：必填密钥为空或仍为占位值 → 拒绝启动。"""

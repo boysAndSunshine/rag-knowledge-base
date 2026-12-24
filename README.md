@@ -77,3 +77,18 @@ curl -X POST http://127.0.0.1:8001/api/v1/retrieval/search \
 ```
 
 - 演示文档集：`docs/demo-docs/`（5 篇，约 24 个切片，`kb_id=demo-kb`）
+
+## 带引用回答与知识库后台（W11：B-F05 / B-F07）
+
+- 回答闭环：`POST /api/v1/rag/answer` → 检索 Top-K → 相关性门禁（`RAG_MIN_SCORE`，默认 0.50）→ 组装带 `[1][2]` 编号的 Prompt → DeepSeek 生成带角标回答；低于阈值或无命中直接返回固定拒答文案，不调用大模型、不编造
+- 引用溯源：`citations` 与 `[1][2]` 一一对应，含 `filename / doc_id / chunk_id / content / score`；超范围角标自动剔除，模型漏标时补挂 `[1]` 并标记 `citation_repaired`
+- 知识库 CRUD：`GET /api/v1/kb/documents`（支持 `kb_id`）、`GET|DELETE /api/v1/kb/documents/{doc_id}`（删除同步清理 Qdrant 向量点）、`POST /api/v1/kb/reindex`（全量 `recreate` 或按 `kb_id`/`doc_id` 范围重建，幂等）、`GET /api/v1/kb/status`（文档/切片/向量数与门禁阈值）
+- Web 后台：`web/`（Vue3 + Vite），`cd web && npm install && npm run build` 后由 FastAPI 同源托管，访问 `http://127.0.0.1:8001/`
+
+```bash
+curl -X POST http://127.0.0.1:8001/api/v1/rag/answer \
+  -H "Content-Type: application/json" \
+  -d '{"query": "年假有几天？", "top_k": 5, "kb_id": "demo-kb"}'
+
+curl http://127.0.0.1:8001/api/v1/kb/status?kb_id=demo-kb
+```

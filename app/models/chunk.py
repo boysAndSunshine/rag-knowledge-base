@@ -16,7 +16,10 @@ class Chunk(Base):
         UniqueConstraint("doc_id", "chunk_index", name="uq_chunks_doc_index"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    # MySQL 用 BIGINT；SQLite 用 INTEGER 才能自增（本地无 Docker 时验证用）
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"), primary_key=True, autoincrement=True
+    )
     doc_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True, comment="文档 ID（uuid hex）")
     kb_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True, comment="所属知识库 ID（W12 归属校验）")
     filename: Mapped[str] = mapped_column(String(255), nullable=False)

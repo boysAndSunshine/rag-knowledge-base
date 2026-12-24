@@ -105,9 +105,24 @@ class VectorRepository:
         except Exception as exc:  # noqa: BLE001
             raise VectorStoreError(f"Qdrant 删除失败：{exc}") from exc
 
-    async def count(self) -> int:
-        """集合内向量点总数。"""
+    async def delete_by_kb(self, kb_id: str) -> None:
+        """按 kb_id 删除某个知识库的全部向量点（B-F07 重建索引用）。"""
         try:
+            await self._client.delete(
+                collection_name=self.collection,
+                points_selector=Filter(
+                    must=[FieldCondition(key="kb_id", match=MatchValue(value=kb_id))]
+                ),
+                wait=True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise VectorStoreError(f"Qdrant 按知识库删除失败：{exc}") from exc
+
+    async def count(self) -> int:
+        """集合内向量点总数；集合尚未创建时返回 0。"""
+        try:
+            if not await self._client.collection_exists(self.collection):
+                return 0
             result = await self._client.count(
                 collection_name=self.collection, exact=True
             )

@@ -30,6 +30,16 @@
 - 接口 → `api/v1/retrieval.py`（`POST /api/v1/retrieval/search`）
 - 向量 payload 字段：`chunk_id` / `doc_id` / `kb_id` / `chunk_index` / `content` / `filename` / `file_type` / `token_count` / `page`（暂空，预留）
 
+## W11 落位约定（B-F05 / B-F07）
+- 大模型客户端 → `services/llm_client.py`（OpenAI 兼容 `/chat/completions`，错误统一 `LLMError`）
+- 带引用回答 → `services/rag_service.py`（检索 → `RAG_MIN_SCORE` 相关性门禁 → 带编号 Prompt → `[1][2]` 角标归一化 → 无依据直接返回 `RAG_REFUSAL_TEXT`，不调用大模型）
+- 问答接口 → `api/v1/rag.py`（`POST /api/v1/rag/answer`），返回 `answer / citations / refused / hit_count / top_score`
+- 文档汇总 → `repositories/document_repository.py`（按 `doc_id` 聚合 `chunks` 表，不建冗余文档表）
+- 知识库服务 → `services/kb_service.py`（列表/详情/删除先删向量再删 chunks/按范围重建索引/状态汇总）
+- 知识库接口 → `api/v1/knowledge_base.py`（`GET /api/v1/kb/documents`、GET/DELETE `/api/v1/kb/documents/{doc_id}`、`POST /api/v1/kb/reindex`、`GET /api/v1/kb/status`）
+- Web 后台 → `web/`（Vue3 + Vite）；构建产物 `web/dist` 由 FastAPI 同源托管（`SERVE_WEB=true`，最后注册避免遮挡 API/docs）
+- 重建索引幂等：全量 `recreate=True` 删集合重建；指定 `kb_id` / `doc_id` 时仅清对应范围向量，不误删其他库
+
 ## commit 规范
 - Conventional Commits：`<type>(<scope>): <subject>`
 - type：feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
